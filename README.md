@@ -1,1 +1,23 @@
-# agente-rag-n8n
+## 1. Caso de Negocio y ROI Estimado
+
+### Descripción del proceso
+El proyecto automatiza el **soporte operativo interno** de un local gastronómico o sucursal comercial. Hoy, los encargados y empleados consultan de forma repetitiva procedimientos diarios (apertura y cierre, manejo de reclamos, políticas de RRHH, turnos y vencimientos) enviando mensajes a un supervisor o buscando manualmente en documentos extensos.
+
+Con este flujo en **n8n**, las consultas ingresan por dos canales (un **Chat interno** y **Correo electrónico / Gmail**). Un **AI Agent con RAG** busca la respuesta exclusivamente en el manual operativo indexado en la base vectorial. Si encuentra la información, responde al instante; si la consulta no está cubierta en el manual o ocurre un error técnico, registra el caso en una **Google Sheet de tickets pendientes** y deriva la consulta para intervención humana.
+
+### Cálculo de ROI estimado
+* **Situación actual (manual):**
+  * Promedio de **20 consultas operativas internas por día** (≈ 500 consultas/mes considerando 25 días operativos).
+  * Cada consulta consume ~**5 minutos** de tiempo entre que el empleado espera respuesta y el supervisor busca el dato y contesta.
+  * Tiempo mensual perdido: `500 × 5 min = 2.500 min` (**~41,6 horas/mes**).
+  * Costo estimado del tiempo de supervisión (ejemplo: USD 6/hora): **~USD 250/mes**.
+* **Con la automatización (AI Agent + RAG):**
+  * El agente resuelve automáticamente el **75% de las consultas** (375 consultas/mes), ahorrando **~31 horas/mes** (≈ **USD 186/mes**).
+  * **Costo de implementación y operación:**
+    * Desarrollo y configuración inicial: ~6 horas (pago único / curva de aprendizaje).
+    * Infraestructura y API (n8n local + Google Gemini API nivel gratuito/bajo consumo): **USD 0 a USD 5/mes**.
+* **Resultado:** Ahorro neto estimado de **~USD 180/mes** (~**USD 2.160/año**), reduciendo tiempos de respuesta de minutos/horas a segundos y asegurando que todo el equipo aplique siempre el mismo criterio operativo.
+
+### ¿Por qué este proceso requiere un AI Agent con RAG y no un nodo de IA simple?
+1. **Conocimiento privado y actualizado:** Un modelo de IA genérico no conoce los manuales internos, horarios, protocolos de cierre ni políticas propias del local. Con **RAG**, el sistema consulta el documento real del negocio antes de responder, evitando alucinaciones y sin necesidad de reentrenar el modelo cada vez que cambia una regla.
+2. **Toma de decisiones y acción (AI Agent):** Un nodo de IA simple solo genera texto. Un **Agente** decide *cuándo* consultar la herramienta vectorial, evalúa si la información recuperada alcanza para responder y ejecuta acciones condicionales (responder, derivar o registrar un ticket en Google Sheets).
