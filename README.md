@@ -2,9 +2,7 @@
 
 ### Descripción del proceso
 El proyecto automatiza el **soporte operativo interno** de un local gastronómico o sucursal comercial. Hoy, los encargados y empleados consultan de forma repetitiva procedimientos diarios (apertura y cierre, manejo de reclamos, políticas de RRHH, turnos y vencimientos) enviando mensajes a un supervisor o buscando manualmente en documentos extensos.
-
 Con este flujo en **n8n**, las consultas ingresan por dos canales (un **Chat interno** y **Correo electrónico / Gmail**). Un **AI Agent con RAG** busca la respuesta exclusivamente en el manual operativo indexado en la base vectorial. Si encuentra la información, responde al instante; si la consulta no está cubierta en el manual o ocurre un error técnico, registra el caso en una **Google Sheet de tickets pendientes** y deriva la consulta para intervención humana.
-
 ### Cálculo de ROI estimado
 * **Situación actual (manual):**
   * Promedio de **20 consultas operativas internas por día** (≈ 500 consultas/mes considerando 25 días operativos).
