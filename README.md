@@ -19,3 +19,25 @@ Con este flujo en **n8n**, las consultas ingresan por dos canales (un **Chat int
 ### ¿Por qué este proceso requiere un AI Agent con RAG y no un nodo de IA simple?
 1. **Conocimiento privado y actualizado:** Un modelo de IA genérico no conoce los manuales internos, horarios, protocolos de cierre ni políticas propias del local. Con **RAG**, el sistema consulta el documento real del negocio antes de responder, evitando alucinaciones y sin necesidad de reentrenar el modelo cada vez que cambia una regla.
 2. **Toma de decisiones y acción (AI Agent):** Un nodo de IA simple solo genera texto. Un **Agente** decide *cuándo* consultar la herramienta vectorial, evalúa si la información recuperada alcanza para responder y ejecuta acciones condicionales (responder, derivar o registrar un ticket en Google Sheets).
+
+
+
+# Agente Autónomo de Soporte Operativo con RAG en n8n
+
+## 1. Caso de Negocio y ROI Estimado
+* **Proceso:** Soporte operativo interno multi-canal (**Chat** y **Gmail**) para consultas de encargados y colaboradores (apertura, cierre, caja, mermas, devoluciones y RRHH).
+* **ROI estimado:** ~500 consultas/mes × 5 min manuales ≈ 41,6 h/mes. Con 75% de resolución automática (~375 consultas/mes), se ahorran ~31 h/mes (~USD 186/mes a USD 6/h), con costo de API/infraestructura bajo (USD 0–5/mes en nivel gratuito/bajo consumo).
+
+## 2. Arquitectura Técnica
+* **Entradas:** `When chat message received` + `Gmail Trigger` conectadas a un mismo `AI Agent`.
+* **RAG:** `Google Docs` (`Manual Operativo - Soporte Interno`) → `Simple Vector Store` (`manual_operativo_rag`) con `Embeddings Google Gemini`, consultado vía `manual_operativo_rag`.
+* **LLM:** `Google Gemini Chat Model`.
+
+## 3. Manejo de Excepciones
+1. **Lógico / cobertura (`If`):** Evalúa `{{ $json.output }}` con `contains` `[ESCALAR]` **OR** `is empty`. Si es `true`, registra el ticket en **Google Sheets** (`Append Row`).
+2. **Técnico / infraestructura (`Error Trigger` + `Gmail`):** Envía alerta por correo con nodo y mensaje de error ante fallos de ejecución.
+
+## 4. System Prompt
+Formato de salida y escalamiento:
+- Si pudiste responder usando el manual operativo, comienza tu respuesta con "[RESUELTO]" seguido de la respuesta clara y breve.
+- Si la consulta NO está en el manual, falta información o requiere autorización humana, comienza tu respuesta con "[ESCALAR]" seguido exactamente de: "No tengo esa información confirmada en el manual operativo. Registré tu consulta para que un supervisor te responda a la brevedad."
