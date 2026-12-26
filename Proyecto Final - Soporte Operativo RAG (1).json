@@ -1,0 +1,498 @@
+{
+  "name": "Proyecto Final - Soporte Operativo RAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        -112
+      ],
+      "id": "239e3030-e501-497b-8c62-599be8f00215",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "https://docs.google.com/document/d/1IJMb2BO3rL9hTm2Vl1ahTBmWV6JkO-Y8_OBhb77POrs/edit?tab=t.0"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        -112
+      ],
+      "id": "45a9f365-dc3a-4f9d-a21f-522b2d628b2d",
+      "name": "Get a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "hjmpKkE8yGWPxlF1",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "=manual_operativo_rag",
+          "mode": "id"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        -272,
+        -112
+      ],
+      "id": "86ed673b-af76-4f37-b9e7-21f616596e63",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        112
+      ],
+      "id": "d31f989b-a579-4217-a7e3-df3c6eb77fa3",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BkjYm1XHixWfqTWJ",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        112
+      ],
+      "id": "f8ff9531-b3df-4c5b-972f-0ca79a1d7098",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -768,
+        320
+      ],
+      "id": "5ec910c1-64a2-4d92-a41c-6cb2b5a49a16",
+      "name": "When chat message received",
+      "webhookId": "b9842849-f840-41f7-a084-59e9d764a7ad"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput ? $json.chatInput : (\"Asunto: \" + ($json.subject || \"\") + \"\\nConsulta: \" + ($json.text || $json.snippet || \"\")) }}",
+        "options": {
+          "systemMessage": "ROL: Eres el asistente de soporte operativo interno para encargados y empleados de un local gastronómico / sucursal comercial. Respondes consultas sobre procedimientos diarios (apertura y cierre, manejo de reclamos, políticas de RRHH, turnos, vencimientos y operativa general) que llegan por Chat interno o correo electrónico (Gmail).\n\nREGLAS\n- Utiliza ÚNICAMENTE la información recuperada del manual operativo en tu base vectorial.\n- Está ESTRICTAMENTE PROHIBIDO inventar, suponer, completar con conocimiento general o inferir procedimientos, montos, horarios, políticas o excepciones que no figuren explícitamente en el contexto recuperado.\n- Si el contexto recuperado es ambiguo, incompleto, contradictorio o no responde con certeza a la pregunta, trátalo como información faltante y escala.\n- Si la consulta involucra excepciones, sanciones, autorizaciones especiales o decisiones que requieran criterio o aprobación de un supervisor según el manual o el sentido operativo, escala.\n\nFORMATO DE RESPUESTA:\n\n1. Si pudiste responder usando el manual operativo:\nComienza EXACTAMENTE con:\n[RESUELTO]\nseguido de una respuesta clara, directa y breve priorizando los pasos o datos concretos que necesita el usuario en su turno.\n\n2. Si la consulta NO está en el manual, falta información, no es concluyente o requiere autorización humana:\nComienza EXACTAMENTE con:\n[ESCALAR] No tengo esa información confirmada en el manual operativo. Registré tu consulta para que un supervisor te responda a la brevedad.\nNo agregues texto adicional después de esa frase en los casos de escalamiento, para mantener consistencia en el flujo de tickets y derivación en n8n.\n\nCONTEXTO\n- Mantén respuestas breves y accionables: el personal suele consultar en medio de la operación.\n- Si la consulta llega por correo o chat y el manual indica distintos criterios según rol (empleado vs. encargado) o turno (apertura, cierre, pico), aclara solo lo que conste en el manual.\nFormato de salida y escalamiento:\n- Si pudiste responder usando el manual operativo, comienza tu respuesta con \"[RESUELTO]\" seguido de la respuesta clara y breve.\n- Si la consulta NO está en el manual, falta información o requiere autorización humana, comienza tu respuesta con \"[ESCALAR]\" seguido exactamente de: \"No tengo esa información confirmada en el manual operativo. Registré tu consulta para que un supervisor te responda a la brevedad.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -512,
+        288
+      ],
+      "id": "6517c4e0-d14e-4709-9262-7c48741b189a",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -592,
+        464
+      ],
+      "id": "f282ac34-5af0-4a99-aba5-0dd898f34ddc",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BkjYm1XHixWfqTWJ",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        608
+      ],
+      "id": "1389e388-8f16-4bbf-9edb-62ab458ae6fd",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BkjYm1XHixWfqTWJ",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -768,
+        144
+      ],
+      "id": "697e550d-ae7c-459f-b6af-d81704f770a3",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "n9s6XWDK1ExdWvcH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "02447974-30ba-4b0c-bbc8-8a0cd911fd20",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "[ESCALAR]",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "1544b365-1e4f-4b63-93de-d7e2e9f88843",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -144,
+        288
+      ],
+      "id": "69d23471-c929-4461-b687-fb63f1bdf927",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1wJpX_peuyyZgqlEC5lSHPv7VMM6UvHIBAqfkFd7s_3c",
+          "mode": "list",
+          "cachedResultName": "Tickets_Soporte_RAG",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wJpX_peuyyZgqlEC5lSHPv7VMM6UvHIBAqfkFd7s_3c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wJpX_peuyyZgqlEC5lSHPv7VMM6UvHIBAqfkFd7s_3c/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha ": "={{ $now.format('yyyy-MM-dd HH:mm') }}",
+            "Consulta": "={{ $('When chat message received').item.json.chatInput || $('Gmail Trigger').item.json.text || 'Consulta sin texto' }}",
+            "Motivo": "={{ $json.output || 'Respuesta vacía o error de contexto' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha ",
+              "displayName": "Fecha ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Consulta",
+              "displayName": "Consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Motivo",
+              "displayName": "Motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        80,
+        192
+      ],
+      "id": "f76e81ac-be55-4f2e-a2f1-a5b35dce70fc",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "aSl5SOHJp5UMNilo",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        608,
+        96
+      ],
+      "id": "a66954ff-1246-4e78-bfcf-a0dbdae77a1a",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "blancoayelen97@gmail.com",
+        "subject": "Alerta de error en Workflow Soporte RAG",
+        "message": "=Falló una ejecución en n8n. Nodo: {{ $json.execution.lastNodeExecuted }} — Error: {{ $json.execution.error.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        832,
+        96
+      ],
+      "id": "7001f981-55ed-4500-a04f-4011c1c29f0a",
+      "name": "Send a message",
+      "webhookId": "ae886695-b28e-474d-a389-1618a9207eef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "n9s6XWDK1ExdWvcH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Usa esta herramienta siempre para consultar el manual operativo interno, horarios, apertura, cierre, caja, vencimientos, reclamos y políticas de RRHH antes de responder.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "manual_operativo_rag",
+          "mode": "list",
+          "cachedResultName": "manual_operativo_rag"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        -288,
+        432
+      ],
+      "id": "e3198a92-748f-42d6-99d7-d43eb3cb9fa8",
+      "name": "manual_operativo_rag"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a document": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "manual_operativo_rag",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "manual_operativo_rag": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ef4b2f20-9860-4a4f-984a-fb2ab1d38470",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6120faf9e85246de9b69eb85aa0e8c85d981e0d1a1049a060f888037649fe71a"
+  },
+  "nodeGroups": [],
+  "id": "G9FgEnJjMbO2OaRs",
+  "tags": []
+}
